@@ -1,0 +1,7 @@
+pyodbc
+fastapi[standard]
+python-multipart
+uvicorn
+pyodbc
+jinja2
+python-dotenv

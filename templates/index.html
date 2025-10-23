@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Book a Room</h2>
+<form method="post" action="/book">
+    <label>User:
+        <select name="user_id" required>
+            <option value="">-- Select --</option>
+            {% for user in users %}
+                <option value="{{ user.id }}">{{ user.username }}</option>
+            {% endfor %}
+        </select>
+    </label><br>
+
+    <label>Room:
+        <select name="room_id" required>
+            <option value="">-- Select --</option>
+            {% for room in rooms %}
+                <option value="{{ room.id }}">{{ room.name }}</option>
+            {% endfor %}
+        </select>
+    </label><br>
+
+    <label>Start Time: <input type="datetime-local" name="start_time" required></label><br>
+    <label>End Time: <input type="datetime-local" name="end_time" required></label><br>
+
+    <button type="submit">✅ Book Room</button>
+</form>
+{% endblock %}

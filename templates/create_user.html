@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Create New User</h2>
+<form method="post" action="/create_user">
+    <label>Username: <input type="text" name="username" required></label><br>
+    <label>Profile Picture URL (optional): <input type="text" name="profile_picture"></label><br>
+    <button type="submit">➕ Add User</button>
+</form>
+{% endblock %}
