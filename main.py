@@ -3,6 +3,7 @@ import os
 from datetime import datetime
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 import pyodbc
 
@@ -24,6 +25,10 @@ def get_db_connection():
 
 # --- FastAPI Setup ---
 app = FastAPI()
+
+# Optional: serve static files (e.g., CSS, images)
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
 templates = Jinja2Templates(directory="templates")
 
 # --- Helper Functions ---
@@ -48,14 +53,15 @@ def execute_query(query, params=()):
 async def home(request: Request):
     users = fetch_all("SELECT id, username FROM Users ORDER BY username")
     rooms = fetch_all("SELECT id, name FROM Rooms ORDER BY name")
-    return templates.TemplateResponse("index.html", {
-        "request": request,
-        "users": users,
-        "rooms": rooms
-    })
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"users": users, "rooms": rooms}
+    )
 
 @app.post("/book")
 async def book_room(
+    request: Request,
     user_id: int = Form(...),
     room_id: int = Form(...),
     start_time: str = Form(...),
@@ -69,7 +75,7 @@ async def book_room(
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid datetime: {e}")
 
-    # Optional: Check for booking conflicts (simplified – you can enhance)
+    # Check for conflicts
     conflicts = fetch_all("""
         SELECT 1 FROM Bookings 
         WHERE room_id = ? AND NOT (end_time <= ? OR start_time >= ?)
@@ -87,20 +93,29 @@ async def book_room(
 
 @app.get("/create_user", response_class=HTMLResponse)
 async def create_user_form(request: Request):
-    return templates.TemplateResponse("create_user.html", {"request": request})
+    return templates.TemplateResponse(
+        request=request,
+        name="create_user.html",
+        context={}
+    )
 
 @app.post("/create_user")
-async def create_user(username: str = Form(...), profile_picture: str = Form("")):
+async def create_user(request: Request, username: str = Form(...), profile_picture: str = Form("")):
     execute_query("INSERT INTO Users (username, profile_picture) VALUES (?, ?)", (username, profile_picture or None))
     return RedirectResponse(url="/", status_code=303)
 
 @app.get("/create_room", response_class=HTMLResponse)
 async def create_room_form(request: Request):
     maps = fetch_all("SELECT id, image_path FROM Maps")
-    return templates.TemplateResponse("create_room.html", {"request": request, "maps": maps})
+    return templates.TemplateResponse(
+        request=request,
+        name="create_room.html",
+        context={"maps": maps}
+    )
 
 @app.post("/create_room")
 async def create_room(
+    request: Request,
     name: str = Form(...),
     latitude: float = Form(...),
     longitude: float = Form(...),
@@ -121,4 +136,8 @@ async def view_bookings(request: Request):
         JOIN Rooms r ON b.room_id = r.id
         ORDER BY b.start_time DESC
     """)
-    return templates.TemplateResponse("bookings.html", {"request": request, "bookings": bookings})
+    return templates.TemplateResponse(
+        request=request,
+        name="bookings.html",
+        context={"bookings": bookings}
+    )
